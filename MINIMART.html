@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>MiniMart XP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#090d1c;--cyan:#42e8ff;--pink:#ff4fd8;--gold:#ffd166}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#252052,#090d1c 60%);color:white;font-family:Arial}
+header{background:#0b1024;padding:18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;position:sticky;top:0}
+.logo{font-size:25px;font-weight:bold}
+.logo span{color:var(--cyan)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button{padding:10px 14px;border:0;border-radius:9px;cursor:pointer;background:linear-gradient(110deg,var(--cyan),#9b8cff);font-weight:bold;transition:.2s}
+button:hover{transform:translateY(-3px);box-shadow:0 0 15px var(--cyan)}
+nav button{background:#202b49;color:white}
+nav button.active{background:var(--cyan);color:black}
+main{max-width:1100px;margin:auto;padding:25px}
+.hero,.panel{padding:22px;background:#192442;border:1px solid #394b70;border-radius:16px;margin-bottom:18px}
+h1{font-size:35px}
+.glow{color:var(--cyan);text-shadow:0 0 15px var(--cyan)}
+p{color:#aab5d2;line-height:1.5}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{background:#0d1530;padding:12px;border-radius:10px;min-width:110px}
+.stat b{display:block;color:var(--gold);font-size:20px}
+.tab{display:none;margin-top:22px}
+.tab.show{display:block;animation:fade .4s}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1}}
+.tools{display:flex;gap:10px;margin:15px 0;flex-wrap:wrap}
+input,select{padding:12px;background:#111a33;color:white;border:1px solid #46577e;border-radius:9px}
+input{flex:1;min-width:150px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+.product{background:#1b2748;border:1px solid #394b70;padding:17px;border-radius:15px;text-align:center;transition:.3s;position:relative}
+.product:hover{transform:translateY(-6px);border-color:var(--cyan);box-shadow:0 10px 25px #42e8ff33}
+.emoji{font-size:48px;margin:10px}
+.tag{color:var(--cyan)}
+.price{font-size:20px;color:var(--gold);font-weight:bold;margin:12px}
+.product small{display:block;color:#aab5d2}
+.product button{width:100%;margin-top:10px}
+.ribbon{color:var(--pink);font-weight:bold}
+.cartrow,.order{background:#101a32;padding:14px;border-radius:10px;margin:10px 0;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.qty{display:flex;align-items:center;gap:10px}
+.total{text-align:right;font-size:23px;color:var(--gold);margin:20px}
+.progress{height:10px;background:#0b1226;border-radius:20px;overflow:hidden;margin:12px 0}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--cyan));transition:.4s}
+.challenge{padding:18px;background:#34235b;border-radius:15px}
+.empty{text-align:center;padding:25px;color:#aab5d2}
+footer{text-align:center;color:#aab5d2;padding:20px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:white;color:black;padding:12px 20px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none}
+#toast.show{opacity:1}
+@media(max-width:550px){header{justify-content:center}.logo{width:100%;text-align:center}main{padding:15px}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">🎮 MiniMart <span>XP</span></div>
+<nav>
+<button class="active" data-tab="shop">Shop</button>
+<button data-tab="cart">Cart (<span id="cartCount">0</span>)</button>
+<button data-tab="game">My Game</button>
+<button data-tab="orders">Orders</button>
+<button data-tab="help">Help</button>
+</nav>
+</header>
+
+<main>
+<section class="hero">
+<h1>LEVEL UP YOUR <span class="glow">SHOPPING!</span></h1>
+<p>Shop products, collect XP coins and unlock new levels!</p>
+<div class="stats">
+<div class="stat">Level<b id="level">1</b></div>
+<div class="stat">XP Coins<b id="coins">0 🪙</b></div>
+<div class="stat">Items Bought<b id="bought">0</b></div>
+</div>
+</section>
+
+<section id="shop" class="tab show">
+<h2>🛍️ Game Store</h2>
+<div class="tools">
+<input id="search" placeholder="Search products">
+<select id="category">
+<option value="all">All Categories</option>
+<option>Gaming</option>
+<option>Gadgets</option>
+<option>Fashion</option>
+<option>Accessories</option>
+</select>
+</div>
+<div id="productList" class="grid"></div>
+</section>
+
+<section id="cart" class="tab">
+<h2>🛒 Your Cart</h2>
+<div id="cartItems"></div>
+<div class="total">Total: ₹<span id="cartTotal">0</span></div>
+<div class="panel">
+<h3>Delivery Details</h3>
+<div class="tools">
+<input id="custName" placeholder="Your name">
+<input id="custAddress" placeholder="Address">
+</div>
+<button id="placeOrder">Place Order</button>
+<p id="message"></p>
+</div>
+</section>
+
+<section id="game" class="tab">
+<h2>🏆 Player Dashboard</h2>
+<div class="panel">
+<h3>Level <span id="gameLevel">1</span> Player</h3>
+<p>Earn 50 XP coins to reach the next level.</p>
+<div class="progress"><span id="progressBar"></span></div>
+<b id="progressText">0 / 50 XP</b>
+</div>
+<div class="challenge">
+<h3>⚡ Daily Challenge</h3>
+<p>Add an item to your cart and place an order.</p>
+<b id="challengeStatus">Not completed</b>
+</div>
+<div class="panel">
+<h3>🎖️ Rewards</h3>
+<p id="rewardText">Keep shopping to unlock rewards!</p>
+</div>
+</section>
+
+<section id="orders" class="tab">
+<h2>📦 Order History</h2>
+<div id="orderList"></div>
+</section>
+
+<section id="help" class="tab">
+<h2>❓ Help Centre</h2>
+<div class="panel"><b>How to shop?</b><p>Click Add to Cart in the shop.</p></div>
+<div class="panel"><b>How to earn coins?</b><p>Earn 10 XP coins for every item purchased.</p></div>
+<div class="panel"><b>How to level up?</b><p>Collect 50 coins to reach the next level.</p></div>
+<div class="panel"><b>Is this a real store?</b><p>No. This is a college project. No real payment is processed.</p></div>
+</section>
+</main>
+
+<footer>MiniMart XP | Gaming Shopping Website</footer>
+<div id="toast"></div>
+
+<script>
+const products=[
+{id:1,name:"Gaming Headset",price:1499,cat:"Gaming",emoji:"🎧",desc:"Immersive gaming sound"},
+{id:2,name:"RGB Keyboard",price:2199,cat:"Gaming",emoji:"⌨️",desc:"Colourful gaming keys"},
+{id:3,name:"Gaming Mouse",price:899,cat:"Gaming",emoji:"🖱️",desc:"Fast and accurate"},
+{id:4,name:"Game Controller",price:1299,cat:"Gaming",emoji:"🎮",desc:"Enjoy your games"},
+{id:5,name:"Smart Watch",price:1999,cat:"Gadgets",emoji:"⌚",desc:"Smart companion"},
+{id:6,name:"Bluetooth Speaker",price:999,cat:"Gadgets",emoji:"🔊",desc:"Portable speaker"},
+{id:7,name:"Cool T-Shirt",price:499,cat:"Fashion",emoji:"👕",desc:"Comfortable wear"},
+{id:8,name:"Sneakers",price:1799,cat:"Fashion",emoji:"👟",desc:"Daily footwear"},
+{id:9,name:"LED Desk Light",price:699,cat:"Accessories",emoji:"💡",desc:"Gaming room light"},
+{id:10,name:"Backpack",price:899,cat:"Accessories",emoji:"🎒",desc:"Carry your items"}
+];
+
+let cart=JSON.parse(localStorage.getItem("mmCart")||"{}");
+let orders=JSON.parse(localStorage.getItem("mmOrders")||"[]");
+let coins=Number(localStorage.getItem("mmCoins")||0);
+let bought=Number(localStorage.getItem("mmBought")||0);
+let challenge=localStorage.getItem("mmChallenge")||"no";
+
+const $=id=>document.getElementById(id);
+
+function save(){
+localStorage.setItem("mmCart",JSON.stringify(cart));
+localStorage.setItem("mmOrders",JSON.stringify(orders));
+localStorage.setItem("mmCoins",coins);
+localStorage.setItem("mmBought",bought);
+localStorage.setItem("mmChallenge",challenge);
+}
+
+function toast(t){
+$("toast").textContent=t;
+$("toast").classList.add("show");
+setTimeout(()=>$("toast").classList.remove("show"),1700);
+}
+
+function tab(name){
+document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("show",x.id===name));
+document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===name));
+if(name==="cart")renderCart();
+if(name==="orders")renderOrders();
+}
+
+document.querySelectorAll("nav button").forEach(b=>{
+b.onclick=()=>tab(b.dataset.tab);
+});
+
+function renderProducts(){
+let s=$("search").value.toLowerCase();
+let c=$("category").value;
+let list=products.filter(p=>p.name.toLowerCase().includes(s)&&(c==="all"||p.cat===c));
+
+$("productList").innerHTML=list.length?
+list.map(p=>`
+<div class="product">
+<div class="ribbon">XP +10</div>
+<div class="emoji">${p.emoji}</div>
+<h3>${p.name}</h3>
+<div class="tag">${p.cat}</div>
+<small>${p.desc}</small>
+<div class="price">₹${p.price}</div>
+<button onclick="add(${p.id})">Add to Cart</button>
+</div>`).join("")
+:'<div class="empty">No products found.</div>';
+}
+
+function add(id){
+cart[id]=(cart[id]||0)+1;
+save();
+renderCart();
+$("cartCount").textContent=Object.values(cart).reduce((a,b)=>a+b,0);
+toast("Item added! 🎮");
+}
+
+function change(id,n){
+cart[id]=(cart[id]||0)+n;
+if(cart[id]<=0)delete cart[id];
+save();
+renderCart();
+}
+
+function renderCart(){
+let total=0,count=0,html="";
+for(let id in cart){
+let p=products.find(x=>x.id==id),q=cart[id];
+if(!p)continue;
+total+=p.price*q;
+count+=q;
+html+=`
+<div class="cartrow">
+<b>${p.emoji} ${p.name}</b>
+<div class="qty">
+<button onclick="change(${id},-1)">−</button>
+${q}
+<button onclick="change(${id},1)">+</button>
+</div>
+<b>₹${p.price*q}</b>
+</div>`;
+}
+$("cartItems").innerHTML=html||'<div class="empty">Your cart is empty.</div>';
+$("cartTotal").textContent=total;
+$("cartCount").textContent=count;
+}
+
+function placeOrder(){
+let name=$("custName").value.trim();
+let address=$("custAddress").value.trim();
+let ids=Object.keys(cart);
+
+if(!ids.length){$("message").textContent="Cart is empty.";return}
+if(!name||!address){$("message").textContent="Enter your details.";return}
+
+let total=0,items=[],count=0;
+
+ids.forEach(id=>{
+let p=products.find(x=>x.id==id),q=cart[id];
+total+=p.price*q;
+count+=q;
+items.push(p.name+" x "+q);
+});
+
+orders.unshift({
+no:"XP"+(1000+orders.length+1),
+date:new Date().toLocaleDateString(),
+name,address,
+items:items.join(", "),
+total
+});
+
+coins+=count*10;
+bought+=count;
+challenge="yes";
+cart={};
+save();
+
+$("custName").value="";
+$("custAddress").value="";
+$("message").textContent="";
+
+renderCart();
+renderOrders();
+renderGame();
+toast("Order placed! Earned "+count*10+" XP coins!");
+tab("orders");
+}
+
+function renderOrders(){
+$("orderList").innerHTML=orders.length?
+orders.map(o=>`
+<div class="order">
+<div><b>${o.no}</b> · ${o.date}</div>
+<p>${o.items}</p>
+<p>Deliver to: ${o.name}, ${o.address}</p>
+<b>₹${o.total}</b>
+</div>`).join("")
+:'<div class="empty">No orders yet.</div>';
+}
+
+function renderGame(){
+let level=Math.floor(coins/50)+1;
+let progress=coins%50;
+
+$("coins").textContent=coins+" 🪙";
+$("level").textContent=level;
+$("gameLevel").textContent=level;
+$("bought").textContent=bought;
+$("progressBar").style.width=(progress/50*100)+"%";
+$("progressText").textContent=progress+" / 50 XP";
+$("challengeStatus").textContent=challenge==="yes"?"Completed ✓":"Not completed";
+
+$("rewardText").textContent=level>=5?
+"🏆 Legend Player!":
+level>=3?"🥇 Pro Player!":
+level>=2?"🥈 Level 2 unlocked!":
+"Keep shopping to unlock rewards!";
+}
+
+$("search").addEventListener("input",renderProducts);
+$("category").addEventListener("change",renderProducts);
+$("placeOrder").addEventListener("click",placeOrder);
+
+renderProducts();
+renderCart();
+renderOrders();
+renderGame();
+</script>
+</body>
+</html>
